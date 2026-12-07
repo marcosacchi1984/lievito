@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calcolatore lievito</title>
+<meta name="theme-color" content="#2f3a33">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>
+  // gli indirizzi relativi funzionano solo se l'URL termina con "/"
+  if (!location.pathname.endsWith("/") && !location.pathname.endsWith(".html")) location.replace(location.pathname + "/" + location.search);
+</script>
+<style>
+:root{
+  --bg:#f4f2ee; --card:#fffdf9; --ink:#2b2b28; --muted:#6d6a63; --line:#e2ddd4;
+  --accent:#5b6b5a; --accent-ink:#ffffff; --soft:#eef1ec; --warn:#9a5b1e; --warn-bg:#fbf1e4;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1b1d1b; --card:#242725; --ink:#e7e5df; --muted:#a3a097; --line:#363a37;
+    --accent:#8fa58d; --accent-ink:#14170f; --soft:#2c322d; --warn:#e0a866; --warn-bg:#3a2e20;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1b1d1b; --card:#242725; --ink:#e7e5df; --muted:#a3a097; --line:#363a37;
+  --accent:#8fa58d; --accent-ink:#14170f; --soft:#2c322d; --warn:#e0a866; --warn-bg:#3a2e20;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:760px;margin:0 auto;padding:16px 16px 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 14px}
+h1{font-size:1.35rem;margin:0;font-weight:650}
+h2{font-size:1rem;margin:0 0 12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+label{display:block;font-size:.88rem;color:var(--muted);margin-bottom:4px}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:.95rem;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.phase{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-bottom:10px}
+.icon-btn{min-width:46px;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--muted);font-size:1.2rem;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chip{border:1px dashed var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:.9rem;cursor:pointer;min-height:40px}
+.result{background:var(--soft);border-color:transparent}
+.big{font-size:2.2rem;font-weight:700;line-height:1.1;margin:2px 0 4px}
+.sub{color:var(--muted);font-size:.92rem}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:.98rem}
+td{padding:7px 0;border-bottom:1px solid var(--line)}
+td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+tr.head td{text-align:left;font-weight:650;color:var(--muted);border-bottom:none;padding-top:14px;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+.warn{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:.93rem}
+.hidden{display:none!important}
+details{margin-top:6px}
+summary{cursor:pointer;color:var(--muted);font-size:.92rem;min-height:36px;display:flex;align-items:center}
+.small{font-size:.86rem;color:var(--muted)}
+.bar{position:sticky;bottom:0;margin:0 -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--accent);color:var(--accent-ink);font-weight:650;cursor:pointer;display:flex;justify-content:space-between;gap:12px;z-index:5}
+@media (min-width:900px){
+  main{max-width:1120px;display:grid;grid-template-columns:minmax(0,1fr) 380px;column-gap:18px;align-items:start}
+  main>header{grid-column:1/-1}
+  main>.card{grid-column:1}
+  main>.result{grid-column:2;grid-row:2/span 4;position:sticky;top:16px}
+  .bar{display:none}
+}
+.theme{background:none;border:1px solid var(--line);color:var(--muted);border-radius:10px;min-height:40px;padding:0 12px;font:inherit;font-size:.85rem;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Calcolatore lievito</h1>
+    <button class="theme" id="theme" type="button">Tema</button>
+  </header>
+
+  <section class="card">
+    <h2>Impasto</h2>
+    <div class="grid">
+      <div><label for="flour">Farina totale (g)</label><input id="flour" type="number" inputmode="decimal" min="1" value="1000"></div>
+      <div><label for="hyd">Idratazione (%)</label><input id="hyd" type="number" inputmode="decimal" min="40" max="100" value="65"></div>
+      <div><label for="salt">Sale (% farina)</label><input id="salt" type="number" inputmode="decimal" min="0" value="2.5" step="0.1"></div>
+      <div><label for="sugar">Zucchero (% farina)</label><input id="sugar" type="number" inputmode="decimal" min="0" value="0"></div>
+      <div><label for="fat">Grassi (% farina)</label><input id="fat" type="number" inputmode="decimal" min="0" value="0"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Lievito e metodo</h2>
+    <label>Tipo di lievito</label>
+    <div class="seg" id="yeast">
+      <button type="button" data-v="fresh">Birra fresco</button>
+      <button type="button" data-v="dry">Birra secco</button>
+      <button type="button" data-v="pm50">Lievito madre 50%</button>
+      <button type="button" data-v="pm40">Lievito madre 40%</button>
+      <button type="button" data-v="licoli">Licoli 100%</button>
+    </div>
+    <div id="methodBox" style="margin-top:14px">
+      <label>Metodo</label>
+      <div class="seg" id="method">
+        <button type="button" data-v="direct">Diretto</button>
+        <button type="button" data-v="biga">Biga</button>
+        <button type="button" data-v="poolish">Poolish</button>
+      </div>
+    </div>
+    <p class="small hidden" id="lmNote" style="margin:10px 0 0">Con lievito madre e licoli il metodo è sempre diretto: il lievito madre è già un prefermento.</p>
+
+    <div id="preBox" class="hidden" style="margin-top:14px">
+      <div class="grid">
+        <div><label for="prePct">Quota di farina (%)</label><input id="prePct" type="number" inputmode="decimal" min="5" max="100"></div>
+        <div id="bigaHydBox"><label for="preHyd">Idratazione biga (%)</label><input id="preHyd" type="number" inputmode="decimal" min="40" max="60" value="45"></div>
+        <div><label for="preHours">Maturazione (ore)</label><input id="preHours" type="number" inputmode="decimal" min="1" step="0.5"></div>
+        <div><label for="preTemp">Temperatura (°C)</label><input id="preTemp" type="number" inputmode="decimal" min="2" max="35"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 id="phasesTitle">Fasi di lievitazione</h2>
+    <div id="phases"></div>
+    <div class="chips">
+      <button class="chip" type="button" data-add="20">+ Ambiente 20 °C</button>
+      <button class="chip" type="button" data-add="4">+ Frigo 4 °C</button>
+      <button class="chip" type="button" data-add="28">+ Forno con luce 28 °C</button>
+      <button class="chip" type="button" data-add="">+ Altra fase</button>
+    </div>
+    <p class="small" style="margin:10px 0 0">Indica tutte le fasi dall'impasto all'infornata (puntata, appretto, frigo…).</p>
+  </section>
+
+  <section class="card result" id="result" aria-live="polite">
+    <h2>Risultato</h2>
+    <div class="big" id="outMain">–</div>
+    <div class="sub" id="outSub"></div>
+    <table id="outTable"></table>
+    <div class="warn hidden" id="outWarn"></div>
+  </section>
+
+  <section class="card">
+    <h2>Taratura</h2>
+    <div class="grid">
+      <div><label for="cal">Fattore personale (%)</label><input id="cal" type="number" inputmode="decimal" value="100" min="20" max="500" step="5"></div>
+    </div>
+    <p class="small" style="margin:10px 0 0">100% = valori standard. Se di solito l'impasto lievita troppo, abbassalo (es. 80%); se lievita poco, alzalo (es. 120%). Vale per tutti i calcoli e resta salvato su questo dispositivo.</p>
+    <details>
+      <summary>Come vengono fatti i calcoli</summary>
+      <p class="small">Ogni fase viene convertita in "ore equivalenti a 20 °C" in base all'attività del lievito alla temperatura indicata (in frigo a 4 °C un'ora vale circa 0,2 ore a 20 °C, a 28 °C circa 2 ore). La quantità di lievito di birra fresco è stimata con un modello empirico (circa 0,1% sulla farina per 24 ore equivalenti), corretto per zucchero, grassi, sale e idratazione. Il lievito madre usa una curva propria (circa 20% per 4 ore a 27 °C). Le conversioni tra lieviti seguono la tabella del foglio "Conversione-Lieviti": 1 g di birra fresco = 0,33 g secco = 12 g di lievito madre al 50% = 11,2 g al 40% = 16 g di licoli. Biga (circa 1% di lievito per 16-18 ore a 18 °C) e poolish (tabella classica da 1,5% per 3 ore a 0,1% per 15 ore) hanno curve dedicate. Sono stime indicative: la farina, la forza del lievito madre e il tuo forno contano molto, per questo c'è il fattore personale.</p>
+    </details>
+  </section>
+  <div class="bar" id="bar" role="button" tabindex="0"><span id="barText">–</span><span>Dettagli ↓</span></div>
+</main>
+
+<script>
+"use strict";
+// ---------- modello ----------
+// attività del lievito rispetto a 20 °C (stima empirica)
+const ACT = [[0,.1],[2,.15],[4,.2],[6,.25],[8,.3],[10,.37],[12,.45],[14,.55],[16,.67],[18,.82],[20,1],[22,1.22],[24,1.47],[26,1.75],[28,2.05],[30,2.35],[32,2.55],[35,2.7],[38,2.6],[40,2.3]];
+function act(t){
+  if (t <= ACT[0][0]) return ACT[0][1];
+  for (let i = 1; i < ACT.length; i++) if (t <= ACT[i][0]) {
+    const [t0,a0] = ACT[i-1], [t1,a1] = ACT[i];
+    return a0 + (a1-a0) * (t-t0) / (t1-t0);
+  }
+  return ACT[ACT.length-1][1];
+}
+const eqHours = ph => ph.reduce((s,p) => s + Math.max(0,p.h) * act(p.t), 0);
+// correzione per la composizione dell'impasto (più zucchero/grassi/sale = lievitazione più lenta)
+function doughFactor(d){
+  const g = h => 4.2*h - 80 - 0.0305*h*h;          // effetto idratazione (curva da forum di panificazione)
+  const H = Math.min(80, Math.max(45, d.hyd || 60));
+  return (1 + Math.max(0, d.sugar - 3) / 25) * (1 + d.fat / 50) * (1 + Math.max(0, d.salt - 2) * 0.15) * (g(60) / g(H));
+}
+const freshPct = E => 0.1 * Math.pow(24 / E, 1.4);           // % lievito di birra fresco sulla farina
+const pm50Pct  = E => 20 * (7.6 / E);                         // % lievito madre 50% sulla farina
+const bigaPct  = E => 1.0 * (13.1 / E);                       // % lievito fresco sulla farina della biga
+const POOL = [[2,2],[3,1.5],[5,1],[7.5,.7],[10,.4],[12,.2],[15,.1],[18,.07],[24,.05]];
+function poolPct(E){                                          // interpolazione log-log tabella poolish (a 20 °C)
+  const L = Math.log;
+  if (E <= POOL[0][0]) return POOL[0][1] * Math.pow(POOL[0][0]/E, 1);
+  for (let i = 1; i < POOL.length; i++) if (E <= POOL[i][0]) {
+    const [x0,y0] = POOL[i-1], [x1,y1] = POOL[i];
+    return Math.exp(L(y0) + (L(y1)-L(y0)) * (L(E)-L(x0)) / (L(x1)-L(x0)));
+  }
+  return POOL[POOL.length-1][1] * POOL[POOL.length-1][0] / E;
+}
+const LM = { pm50:{f:1, hyd:.5, name:"lievito madre (50%)"}, pm40:{f:11.2/12, hyd:.4, name:"lievito madre (40%)"}, licoli:{f:16/12, hyd:1, name:"licoli"} };
+
+function compute(s){
+  const flour = s.flour, cal = (s.cal || 100) / 100, warn = [];
+  const E = eqHours(s.phases);
+  const df = doughFactor(s);
+  const rows = [];
+  let main = "", sub = "";
+  if (E < 0.5) return { main:"–", sub:"Aggiungi almeno una fase di lievitazione.", rows, warn };
+  const totWater = flour * s.hyd / 100;
+
+  if (LM[s.yeast]) {
+    const k = LM[s.yeast];
+    let pct = pm50Pct(E) * k.f * df * cal;
+    if (pct > 60) { warn.push("Tempo molto breve per il lievito madre: anche con dosi alte la lievitazione potrebbe non bastare."); pct = 60; }
+    if (pct < 3) warn.push("Dose molto bassa: con tempi così lunghi valuta il frigo o un lievito madre meno attivo.");
+    const g = flour * pct / 100, lf = g / (1 + k.hyd), lw = g - lf;
+    main = fmt(g) + " g di " + k.name;
+    sub = pct.toFixed(1).replace(".", ",") + "% sulla farina · " + fmtH(E) + " ore equivalenti a 20 °C";
+    rows.push(["head","Impasto finale"], [cap(k.name), fmt(g)+" g"], ["Farina da aggiungere", fmt(flour - lf)+" g"], ["Acqua da aggiungere", fmt(Math.max(0,totWater - lw))+" g"],
+              ["head","Nel lievito madre ci sono già"], ["Farina", fmt(lf)+" g"], ["Acqua", fmt(lw)+" g"]);
+    if (totWater < lw) warn.push("L'acqua del lievito madre supera l'idratazione richiesta.");
+    return { main, sub, rows, warn };
+  }
+
+  const dry = s.yeast === "dry", conv = dry ? 1/3 : 1, yName = dry ? "lievito di birra secco" : "lievito di birra fresco";
+  if (s.method === "direct") {
+    let pct = freshPct(E) * df * cal;
+    if (pct > 4) { warn.push("Tempo troppo breve: servirebbe più del 4% di lievito, il sapore ne risentirebbe. Allunga le fasi o alza la temperatura."); }
+    const g = flour * pct / 100 * conv;
+    main = fmt(g) + " g di " + yName;
+    sub = (pct*conv).toFixed(2).replace(".", ",") + "% sulla farina · " + fmtH(E) + " ore equivalenti a 20 °C";
+    rows.push(["head","Impasto"], ["Farina", fmt(flour)+" g"], ["Acqua", fmt(totWater)+" g"], ["Sale", fmt(flour*s.salt/100)+" g"], [cap(yName), fmt(g)+" g"]);
+    if (g < 0.3) warn.push("Quantità molto piccola: sciogli 1 g di lievito in 100 g d'acqua e usane la parte corrispondente (" + fmt(g*100) + " g di soluzione).");
+    return { main, sub, rows, warn };
+  }
+
+  // prefermenti
+  const pf = flour * Math.min(100, Math.max(5, s.prePct)) / 100;
+  const Ep = s.preHours * act(s.preTemp);
+  if (Ep < 1) return { main:"–", sub:"Indica tempo e temperatura del prefermento.", rows, warn };
+  const isBiga = s.method === "biga";
+  const ph = isBiga ? Math.min(60, Math.max(40, s.preHyd)) : 100;
+  const pw = pf * ph / 100;
+  let pct = (isBiga ? bigaPct(Ep) : poolPct(Ep)) * cal;
+  pct = Math.min(pct, isBiga ? 3 : 3);
+  const pg = pf * pct / 100 * conv;
+  // eventuale lievito nell'impasto finale: se le fasi dopo il prefermento sono lunghe non serve; se brevi un piccolo aiuto
+  let fg = 0;
+  const need = freshPct(Math.max(E, .5)) * df * cal;   // fabbisogno equivalente per le fasi finali
+  // stima: un prefermento maturo col 50% della farina equivale a circa 1,0% (biga) / 1,2% (poolish) di lievito fresco
+  const prefContrib = isBiga ? 1.0 : 1.2;
+  const extra = need - prefContrib * (pf / flour) / 0.5;
+  if (extra > 0.05) fg = flour * extra / 100 * conv;
+  main = fmt(pg) + " g di " + yName + " nel" + (isBiga ? "la biga" : " poolish");
+  sub = (pct*conv).toFixed(2).replace(".", ",") + "% sulla farina del prefermento · maturazione " + fmtH(Ep) + " ore eq. a 20 °C";
+  rows.push(["head", isBiga ? "Biga" : "Poolish"], ["Farina", fmt(pf)+" g"], ["Acqua", fmt(pw)+" g"], [cap(yName), fmt(pg)+" g"],
+            ["head","Chiusura dell'impasto"], [isBiga ? "Biga" : "Poolish", "tutto"], ["Farina", fmt(flour - pf)+" g"], ["Acqua", fmt(Math.max(0, totWater - pw))+" g"],
+            ["Sale", fmt(flour*s.salt/100)+" g"], [cap(yName) + " in chiusura", fg > 0 ? fmt(fg)+" g" : "non serve"]);
+  if (totWater < pw) warn.push("L'acqua del prefermento supera l'idratazione finale: riduci la percentuale di prefermento.");
+  if (!isBiga && Ep > 24) warn.push("Poolish molto lungo: rischia di andare oltre la maturazione (si affloscia e diventa acido).");
+  if (isBiga && Ep > 30) warn.push("Biga molto lunga: controlla che non sia troppo matura (odore alcolico, consistenza molle).");
+  return { main, sub, rows, warn };
+}
+function fmt(g){ return g < 10 ? g.toFixed(1).replace(".", ",") : Math.round(g).toLocaleString("it-IT"); }
+function fmtH(h){ return (Math.round(h*10)/10).toString().replace(".", ","); }
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+// ---------- interfaccia ----------
+const KEY = "calcolatore-lievito-v1";
+const DEF = { flour:1000, hyd:65, salt:2.5, sugar:0, fat:0, yeast:"fresh", method:"direct", prePct:null, preHyd:45, preHours:null, preTemp:null, cal:100,
+              phases:[{h:2,t:22},{h:2,t:26}] };
+const PRE_DEF = { biga:{prePct:50, preHours:18, preTemp:18}, poolish:{prePct:30, preHours:12, preTemp:20} };
+let S = load();
+function load(){ try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e){ return Object.assign({}, DEF); } }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+const $ = id => document.getElementById(id);
+const num = v => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : 0; };
+
+function bindSeg(id, key, after){
+  $(id).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S[key] = b.dataset.v; after && after(); render(); });
+}
+function syncSeg(id, v){ for (const b of $(id).querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === v)); }
+
+function renderPhases(){
+  const box = $("phases"); box.innerHTML = "";
+  S.phases.forEach((p, i) => {
+    const row = document.createElement("div"); row.className = "phase";
+    row.innerHTML = `<div><label>Ore</label><input type="number" inputmode="decimal" min="0" step="0.5" value="${p.h}"></div>
+      <div><label>Temperatura (°C)</label><input type="number" inputmode="decimal" min="0" max="40" value="${p.t}"></div>
+      <button class="icon-btn" type="button" aria-label="Elimina fase">×</button>`;
+    const [h, t] = row.querySelectorAll("input");
+    h.addEventListener("input", () => { p.h = num(h.value); update(); });
+    t.addEventListener("input", () => { p.t = num(t.value); update(); });
+    row.querySelector("button").addEventListener("click", () => { S.phases.splice(i, 1); renderPhases(); update(); });
+    box.appendChild(row);
+  });
+}
+document.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => {
+  const t = b.dataset.add === "" ? 20 : num(b.dataset.add);
+  S.phases.push({ h: t === 4 ? 24 : 2, t }); renderPhases(); update();
+}));
+
+const FIELDS = ["flour","hyd","salt","sugar","fat","prePct","preHyd","preHours","preTemp","cal"];
+FIELDS.forEach(f => $(f).addEventListener("input", () => { S[f] = num($(f).value); update(); }));
+
+bindSeg("yeast", "yeast");
+bindSeg("method", "method", () => { const d = PRE_DEF[S.method]; if (d) Object.assign(S, d); });
+
+function render(){
+  syncSeg("yeast", S.yeast); syncSeg("method", S.method);
+  const lm = !!LM[S.yeast];
+  if (lm) S.method = "direct";
+  $("methodBox").classList.toggle("hidden", lm);
+  $("lmNote").classList.toggle("hidden", !lm);
+  const pre = !lm && S.method !== "direct";
+  if (pre && S.prePct == null) Object.assign(S, PRE_DEF[S.method]);
+  $("preBox").classList.toggle("hidden", !pre);
+  $("bigaHydBox").classList.toggle("hidden", S.method !== "biga");
+  $("phasesTitle").textContent = pre ? "Fasi dopo la chiusura dell'impasto" : "Fasi di lievitazione";
+  FIELDS.forEach(f => { if (document.activeElement !== $(f)) $(f).value = S[f] ?? ""; });
+  update();
+}
+function update(){
+  const r = compute(S);
+  $("outMain").textContent = r.main; $("outSub").textContent = r.sub; $("barText").textContent = r.main;
+  $("outTable").innerHTML = r.rows.map(x => x[0] === "head" ? `<tr class="head"><td colspan="2">${x[1]}</td></tr>` : `<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join("");
+  $("outWarn").classList.toggle("hidden", !r.warn.length); $("outWarn").innerHTML = r.warn.join("<br>");
+  save();
+}
+// tema
+(function(){
+  let t = null; try { t = localStorage.getItem(KEY + "-tema"); } catch(e){}
+  if (t) document.documentElement.dataset.theme = t;
+  $("theme").addEventListener("click", () => {
+    const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    const n = dark ? "light" : "dark"; document.documentElement.dataset.theme = n;
+    try { localStorage.setItem(KEY + "-tema", n); } catch(e){}
+  });
+})();
+$("bar").addEventListener("click", () => $("result").scrollIntoView({ behavior: "smooth" }));
+// la barra in basso si nasconde quando il risultato è già visibile
+if ("IntersectionObserver" in window) new IntersectionObserver(e => { $("bar").style.visibility = e[0].isIntersecting ? "hidden" : "visible"; }).observe($("result"));
+renderPhases(); render();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+window.__calc = { compute, act, eqHours };   // per verifiche
+</script>
+</body>
+</html>
