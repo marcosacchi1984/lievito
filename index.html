@@ -63,18 +63,53 @@ summary{cursor:pointer;color:var(--muted);font-size:.92rem;min-height:36px;displ
   main{max-width:1120px;display:grid;grid-template-columns:minmax(0,1fr) 380px;column-gap:18px;align-items:start}
   main>header{grid-column:1/-1}
   main>.card{grid-column:1}
-  main>.result{grid-column:2;grid-row:2/span 4;position:sticky;top:16px}
+  main>.result{grid-column:2;grid-row:1/span 4;position:sticky;top:16px}
   .bar{display:none}
 }
 .theme{background:none;border:1px solid var(--line);color:var(--muted);border-radius:10px;min-height:40px;padding:0 12px;font:inherit;font-size:.85rem;cursor:pointer}
+/* ---------- schede ---------- */
+.top{max-width:1120px;margin:0 auto;padding:12px 16px 0;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+/* ---------- timer panettone ---------- */
+#timerView{display:block;max-width:760px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.thead{display:grid;grid-template-columns:1fr 110px 144px;gap:6px;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+.trow{display:grid;grid-template-columns:1fr 110px 44px 44px 44px;gap:6px;margin-bottom:8px;align-items:center}
+.trow .icon-btn{min-width:44px;min-height:44px;font-size:1rem}
+.tmin{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.9rem}
+.tmin input{min-width:0}
+.thead span:nth-child(2){padding-left:2px}
+@media (max-width:560px){
+  .thead{display:none}
+  .trow{grid-template-columns:1fr 44px 44px 44px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  .trow .ttext{grid-column:1/-1}
+}
+.primary{width:100%;min-height:58px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font:inherit;font-size:1.15rem;font-weight:700;cursor:pointer;margin-top:14px}
+.rtext{font-size:1.6rem;font-weight:700;line-height:1.25;margin:6px 0 4px}
+.clock{font-size:4.4rem;font-weight:750;font-variant-numeric:tabular-nums;line-height:1;margin:14px 0 10px}
+.clock.soon{color:var(--warn)}
+.clock.paused{opacity:.45}
+.prog{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:10px}
+.prog>div{height:100%;width:0;background:var(--accent)}
+.huge{width:100%;min-height:120px;margin-top:16px;border:0;border-radius:16px;background:var(--accent);color:var(--accent-ink);font:inherit;font-size:2rem;font-weight:750;cursor:pointer}
+.row4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.row4 button{min-height:62px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;padding:4px}
+.row4 button:disabled{opacity:.4}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:1rem;color:var(--ink);margin:0}
+.chk input{width:22px;height:22px;min-height:22px;margin:0}
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>Calcolatore lievito</h1>
-    <button class="theme" id="theme" type="button">Tema</button>
-  </header>
+<header class="top">
+  <nav class="tabs" id="tabs">
+    <button type="button" data-tab="calc">Lievito</button>
+    <button type="button" data-tab="timer">Timer panettone</button>
+  </nav>
+  <button class="theme" id="theme" type="button">Tema</button>
+</header>
+<main id="calcView">
 
   <section class="card">
     <h2>Impasto</h2>
@@ -149,6 +184,60 @@ summary{cursor:pointer;color:var(--muted);font-size:.92rem;min-height:36px;displ
     </details>
   </section>
   <div class="bar" id="bar" role="button" tabindex="0"><span id="barText">–</span><span>Dettagli ↓</span></div>
+</main>
+
+<main id="timerView" class="hidden">
+  <section class="card" id="tSetup">
+    <h2>Programma</h2>
+    <div class="seg" id="tProgs"></div>
+    <div class="tools">
+      <button class="chip" type="button" id="tNew">+ Nuovo</button>
+      <button class="chip" type="button" id="tDup">Duplica</button>
+      <button class="chip" type="button" id="tDel">Elimina</button>
+      <button class="chip" type="button" id="tReset">Ripristina modelli</button>
+    </div>
+    <label for="tName">Nome</label>
+    <input id="tName" type="text">
+    <h2 style="margin-top:18px">Fasi</h2>
+    <div class="thead"><span>Cosa fare (viene letto ad alta voce)</span><span>Minuti</span><span></span></div>
+    <div id="tPhases"></div>
+    <div class="chips"><button class="chip" type="button" id="tAdd">+ Aggiungi fase</button></div>
+    <label for="tEnd" style="margin-top:14px">Messaggio finale</label>
+    <input id="tEnd" type="text">
+    <p class="small" id="tTotal"></p>
+    <button class="primary" type="button" id="tStart">▶ Avvia</button>
+  </section>
+
+  <section class="card hidden" id="tRun">
+    <div class="small" id="rProg"></div>
+    <div class="rtext" id="rText"></div>
+    <div class="clock" id="rClock"></div>
+    <div class="prog"><div id="rBar"></div></div>
+    <div class="sub" id="rNext"></div>
+    <div class="small" id="rTot" style="margin-top:4px"></div>
+    <button class="huge" type="button" id="rNextBtn">Avanti ▶</button>
+    <div class="row4">
+      <button type="button" id="rPrev">◀ Indietro</button>
+      <button type="button" id="rPause">Pausa</button>
+      <button type="button" id="rPlus">+1 min</button>
+      <button type="button" id="rStop">Stop</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Avvisi</h2>
+    <label class="chk"><input type="checkbox" id="tVoice"> Voce</label>
+    <label class="chk"><input type="checkbox" id="tBeep"> Bip</label>
+    <label class="chk"><input type="checkbox" id="tVib"> Vibrazione</label>
+    <label class="chk"><input type="checkbox" id="tNotif"> Notifica a ogni fase (con schermo spento)</label>
+    <label class="chk"><input type="checkbox" id="tAwake"> Tieni lo schermo acceso</label>
+    <div class="grid" style="margin-top:10px">
+      <div><label for="tPre">Preavviso</label><select id="tPre"><option value="0">Nessuno</option><option value="15">15 secondi</option><option value="30">30 secondi</option><option value="60">1 minuto</option></select></div>
+      <div><label for="tRate">Velocità voce</label><select id="tRate"><option value="0.9">Lenta</option><option value="1">Normale</option><option value="1.15">Veloce</option></select></div>
+    </div>
+    <button class="chip" type="button" id="tTest" style="margin-top:12px">Prova voce e bip</button>
+    <p class="small" style="margin:10px 0 0">A schermo spento il timer continua grazie a un audio quasi muto in sottofondo (come un'app musicale): sulla schermata di blocco vedi la fase e puoi andare avanti o mettere in pausa. Se il telefono chiude comunque la pagina, alla riaccensione il tempo è giusto e la fase corretta. Se non senti la voce: alza il volume multimediale; su Android la voce italiana si scarica in Impostazioni › Sintesi vocale.</p>
+  </section>
 </main>
 
 <script>
@@ -330,6 +419,303 @@ if ("IntersectionObserver" in window) new IntersectionObserver(e => { $("bar").s
 renderPhases(); render();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 window.__calc = { compute, act, eqHours };   // per verifiche
+</script>
+
+<script>
+"use strict";
+// ================= TIMER PANETTONE =================
+(function(){
+const TK = "timer-panettone-v1";
+const P = (t, m) => ({ t, m });
+// Modelli: ordine delle aggiunte e tempi totali dalla ricetta Mulino Padano (primo 20-25 min, secondo 35-40 min),
+// dosi dalla ricetta "Panettone Mulino Padano" in Mealie (1 panettone da 1 kg).
+function defaults(){ return [
+  { name: "Primo impasto",
+    end: "Primo impasto finito. Metti l'impasto in un contenitore coperto, da 26 a 28 gradi, per circa 12 ore, finché cresce di una volta e mezza.",
+    phases: [
+      P("Sciogli 50 grammi di zucchero in 125 grammi di acqua", 2),
+      P("Aggiungi 250 grammi di farina", 3),
+      P("Aggiungi 60 grammi di lievito madre e impasta fino a formare la maglia", 8),
+      P("Aggiungi metà dei tuorli, 25 grammi, poco alla volta", 3),
+      P("Aggiungi i tuorli restanti, 25 grammi", 3),
+      P("Aggiungi metà del burro, circa 38 grammi", 3),
+      P("Aggiungi il burro restante, circa 37 grammi", 3)
+    ] },
+  { name: "Secondo impasto",
+    end: "Secondo impasto finito. Lievitazione nel pirottino da 26 a 28 gradi, per 5 o 6 ore, fino a 2 centimetri dal bordo. Poi taglio a croce e una noce di burro.",
+    phases: [
+      P("Metti il primo impasto con 60 grammi di farina e 4 grammi di sale", 8),
+      P("Aggiungi 20 grammi di tuorli e 25 grammi di zucchero", 3),
+      P("Altri 20 grammi di tuorli e 25 grammi di zucchero", 3),
+      P("Ultimi 20 grammi di tuorli e 25 grammi di zucchero", 3),
+      P("Aggiungi 20 grammi di aroma", 2),
+      P("Aggiungi il burro, prima parte, circa 33 grammi", 3),
+      P("Aggiungi il burro, seconda parte", 3),
+      P("Aggiungi l'ultima parte di burro", 3),
+      P("Aggiungi 10 grammi di acqua", 2),
+      P("Aggiungi il resto dell'acqua a filo, solo se l'impasto la assorbe", 4),
+      P("Aggiungi uvetta, arancia e cedro canditi", 3),
+      P("Lievitazione in massa, coperto, da 26 a 28 gradi", 90),
+      P("Pesa 1100 grammi, pirla e lascia riposare sul piano", 20),
+      P("Pirla di nuovo senza strappare e metti nel pirottino", 3)
+    ] }
+]; }
+const DS = { voice:true, beep:true, vib:true, notif:true, awake:false, pre:30, rate:1, cur:0, run:null };
+let T = loadT();
+function loadT(){
+  try { const s = JSON.parse(localStorage.getItem(TK)); if (s && Array.isArray(s.progs) && s.progs.length) return Object.assign({}, DS, s); } catch(e){}
+  return Object.assign({}, DS, { progs: defaults() });
+}
+function saveT(){ try { localStorage.setItem(TK, JSON.stringify(T)); } catch(e){} }
+const prog = () => T.progs[T.run ? T.run.p : T.cur];
+const dur = i => Math.max(5, (prog().phases[i].m || 0) * 60) * 1000;
+const pad = n => String(n).padStart(2, "0");
+function fmtT(ms){ const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return h ? h + ":" + pad(m) + ":" + pad(x) : pad(m) + ":" + pad(x); }
+function fmtMin(min){ min = Math.round(min); const h = Math.floor(min / 60), m = min % 60; return h ? h + " h" + (m ? " " + m + " min" : "") : m + " min"; }
+
+// ---------- suoni (file WAV generati qui, niente file esterni) ----------
+function wavURL(a, rate){
+  const b = new ArrayBuffer(44 + a.length * 2), v = new DataView(b), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0,"RIFF"); v.setUint32(4, 36 + a.length * 2, true); w(8,"WAVE"); w(12,"fmt "); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,"data"); v.setUint32(40, a.length * 2, true);
+  for (let i = 0; i < a.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, a[i])) * 32767, true);
+  return URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
+}
+function makeWav(rate, sec, fn){ const n = Math.round(rate * sec), a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = fn(i / rate); return wavURL(a, rate); }
+const tone = n => t => { const k = Math.floor(t / 0.32), f = t - k * 0.32; return (k < n && f < 0.2) ? 0.6 * Math.sin(2 * Math.PI * 880 * t) * Math.min(1, f / 0.01, (0.2 - f) / 0.02) : 0; };
+let SND = null, keep = null, beepEl = null;
+function sounds(){ if (!SND) SND = { b1: makeWav(22050, 0.3, tone(1)), b3: makeWav(22050, 0.95, tone(3)),
+  quiet: makeWav(8000, 2, () => (Math.random() * 2 - 1) * 0.001) }; return SND; }
+// audio quasi muto in ciclo: tiene viva la pagina a schermo spento e mostra i comandi sulla schermata di blocco
+function keepOn(){ const u = sounds(); if (!keep) { keep = new Audio(u.quiet); keep.loop = true; } keep.play().catch(() => {}); }
+function keepOff(){ if (keep) keep.pause(); }
+function beep(n){
+  if (T.vib && navigator.vibrate) navigator.vibrate(n > 1 ? [250,120,250,120,250] : [200]);
+  if (!T.beep) return;
+  const u = sounds(); if (!beepEl) beepEl = new Audio();
+  beepEl.src = n > 1 ? u.b3 : u.b1; beepEl.play().catch(() => {});
+}
+
+// ---------- voce ----------
+let itVoice = null;
+function pickVoice(){ const v = speechSynthesis.getVoices(); itVoice = v.find(x => /^it/i.test(x.lang) && x.localService) || v.find(x => /^it/i.test(x.lang)) || null; }
+if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.addEventListener("voiceschanged", pickVoice); }
+// unico punto da cui esce la voce: qui in futuro si aggiungerà l'invio ad Alexa (Home Assistant)
+function say(text){
+  if (!T.voice || !("speechSynthesis" in window)) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "it-IT"; if (itVoice) u.voice = itVoice; u.rate = T.rate; speechSynthesis.speak(u); } catch(e){}
+}
+function notify(text){
+  if (!T.notif || !document.hidden || !("Notification" in window) || Notification.permission !== "granted" || !navigator.serviceWorker) return;
+  navigator.serviceWorker.getRegistration().then(r => r && r.showNotification("Timer panettone", { body: text, tag: "timer-panettone", renotify: true,
+    vibrate: [300,150,300,150,300], icon: "icon-192.png", badge: "icon-192.png" })).catch(() => {});
+}
+function announce(text, n){ beep(n); setTimeout(() => say(text), T.beep ? (n > 1 ? 1000 : 400) : 0); notify(text); }
+
+// ---------- schermo acceso (facoltativo) ----------
+let WL = null;
+async function wake(){ if (!T.awake || WL || !("wakeLock" in navigator)) return; try { WL = await navigator.wakeLock.request("screen"); WL.addEventListener("release", () => { WL = null; }); } catch(e){} }
+function unwake(){ if (WL) { WL.release().catch(() => {}); WL = null; } }
+
+// ---------- schermata di blocco ----------
+function media(){
+  if (!("mediaSession" in navigator)) return;
+  const r = T.run, ms = navigator.mediaSession;
+  try {
+    if (!r) { ms.metadata = null; ms.playbackState = "none"; return; }
+    const p = prog();
+    ms.metadata = new MediaMetadata({ title: r.done ? "Finito" : p.phases[r.i].t,
+      artist: r.done ? p.name : p.name + " · fase " + (r.i + 1) + " di " + p.phases.length, album: "Timer panettone",
+      artwork: [{ src: "icon-512.png", sizes: "512x512", type: "image/png" }] });
+    ms.playbackState = r.paused ? "paused" : "playing";
+    if (!r.done && ms.setPositionState) {
+      const d = dur(r.i), left = r.paused ? r.left : r.endAt - Date.now(), tot = Math.max(d, left);
+      ms.setPositionState({ duration: tot / 1000, position: Math.max(0, tot - left) / 1000, playbackRate: 1 });
+    }
+  } catch(e){}
+}
+if ("mediaSession" in navigator) {
+  const h = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch(e){} };
+  h("play", () => { if (T.run && T.run.paused) togglePause(); });
+  h("pause", () => { if (T.run && !T.run.paused) togglePause(); });
+  h("nexttrack", () => next());
+  h("previoustrack", () => prev());
+}
+
+// ---------- svolgimento ----------
+function start(){
+  keepOn();
+  if (T.notif && "Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+  T.run = { p: T.cur, i: 0, paused: false, warned: false, done: false, left: null };
+  T.run.endAt = Date.now() + dur(0);
+  saveT();
+  const p = prog();
+  announce("Si parte: " + p.name + ". " + p.phases[0].t, 3);
+  wake(); show(); media();
+}
+function goTo(i, how){
+  const r = T.run, p = prog();
+  if (i >= p.phases.length) { finish(); return; }
+  Object.assign(r, { i, endAt: Date.now() + dur(i), left: null, paused: false, warned: false });
+  keepOn(); saveT();
+  announce((how || "Ora: ") + p.phases[i].t, 3);
+  show(); media();
+}
+function next(){ if (!T.run) return; if (T.run.done) { close(); return; } goTo(T.run.i + 1); }
+function prev(){ if (!T.run || T.run.done) return; goTo(Math.max(0, T.run.i - 1), "Torno a: "); }
+function togglePause(){
+  const r = T.run; if (!r || r.done) return;
+  if (r.paused) { r.endAt = Date.now() + r.left; r.paused = false; keepOn(); say("Riprendo"); }
+  else { r.left = r.endAt - Date.now(); r.paused = true; keepOff(); say("In pausa"); }
+  saveT(); show(); media();
+}
+function plus(){
+  const r = T.run; if (!r || r.done) return;
+  if (r.paused) r.left += 60000; else r.endAt += 60000;
+  if ((r.paused ? r.left : r.endAt - Date.now()) > T.pre * 1000) r.warned = false;
+  saveT(); show(); media();
+}
+function finish(){
+  const r = T.run, p = prog();
+  r.done = true; r.paused = false; saveT();
+  announce(p.end || (p.name + " finito."), 3);
+  unwake(); show(); media();
+  setTimeout(() => { if (T.run && T.run.done) keepOff(); }, 30000);   // lascia il tempo alla voce
+}
+function close(){ T.run = null; saveT(); keepOff(); unwake(); try { speechSynthesis.cancel(); } catch(e){} show(); media(); }
+function tick(){
+  const r = T.run; if (!r || r.done || r.paused) return;
+  const now = Date.now(), p = prog(), n = p.phases.length;
+  if (r.endAt <= now) {
+    // anche se la pagina è rimasta ferma a lungo, si riparte dalla fase giusta
+    let i = r.i, end = r.endAt;
+    while (end <= now) { i++; if (i >= n) { finish(); return; } end += dur(i); }
+    Object.assign(r, { i, endAt: end, warned: false }); saveT();
+    announce("Ora: " + p.phases[i].t, 3); media(); show();
+  } else if (!r.warned && T.pre > 0 && dur(r.i) > (T.pre + 15) * 1000 && r.endAt - now <= T.pre * 1000) {
+    r.warned = true; saveT();
+    const sec = T.pre >= 60 ? "1 minuto" : T.pre + " secondi";
+    announce("Tra " + sec + ": " + (r.i + 1 < n ? p.phases[r.i + 1].t : "finisce il " + p.name.toLowerCase()), 1);
+  }
+  updRun();
+}
+setInterval(tick, 250);
+
+// ---------- schermata del timer ----------
+function show(){
+  const r = T.run;
+  $("tSetup").classList.toggle("hidden", !!r);
+  $("tRun").classList.toggle("hidden", !r);
+  if (r) updRun(); else renderEditor();
+}
+function updRun(){
+  const r = T.run; if (!r) return;
+  const p = prog(), n = p.phases.length;
+  const dis = v => ["rPrev","rPause","rPlus"].forEach(id => $(id).disabled = v);
+  if (r.done) {
+    $("rProg").textContent = p.name + " · finito"; $("rText").textContent = p.end || "Finito";
+    $("rClock").textContent = "Fine"; $("rClock").className = "clock"; $("rBar").style.width = "100%";
+    $("rNext").textContent = ""; $("rTot").textContent = ""; $("rNextBtn").textContent = "Chiudi"; dis(true);
+    return;
+  }
+  const left = r.paused ? r.left : r.endAt - Date.now(), d = dur(r.i);
+  let tot = left; for (let j = r.i + 1; j < n; j++) tot += dur(j);
+  $("rProg").textContent = p.name + " · fase " + (r.i + 1) + " di " + n + (r.paused ? " · IN PAUSA" : "");
+  $("rText").textContent = p.phases[r.i].t;
+  $("rClock").textContent = fmtT(left);
+  $("rClock").className = "clock" + (r.paused ? " paused" : "") + (left <= T.pre * 1000 ? " soon" : "");
+  $("rBar").style.width = Math.min(100, Math.max(0, (1 - left / d) * 100)) + "%";
+  $("rNext").textContent = "Poi: " + (r.i + 1 < n ? p.phases[r.i + 1].t : "fine");
+  $("rTot").textContent = "Fine programma tra " + fmtT(tot) + (r.paused ? "" : " (alle " + new Date(Date.now() + tot).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) + ")");
+  $("rNextBtn").textContent = "Avanti ▶";
+  $("rPause").textContent = r.paused ? "Riprendi" : "Pausa";
+  dis(false);
+}
+
+// ---------- modifica dei programmi ----------
+function iconBtn(txt, label, fn){ const b = document.createElement("button"); b.type = "button"; b.className = "icon-btn"; b.textContent = txt; b.setAttribute("aria-label", label); b.addEventListener("click", fn); return b; }
+function total(){ const p = T.progs[T.cur]; const m = p.phases.reduce((s, x) => s + Math.max(5 / 60, x.m || 0), 0); $("tTotal").textContent = p.phases.length + " fasi · durata totale " + fmtMin(m); }
+function renderEditor(){
+  const box = $("tProgs"); box.innerHTML = "";
+  T.progs.forEach((p, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = p.name || "Senza nome";
+    b.setAttribute("aria-pressed", String(i === T.cur)); b.addEventListener("click", () => { T.cur = i; saveT(); renderEditor(); }); box.appendChild(b); });
+  const p = T.progs[T.cur];
+  $("tName").value = p.name; $("tEnd").value = p.end || "";
+  const list = $("tPhases"); list.innerHTML = "";
+  const swap = (a, b) => { [p.phases[a], p.phases[b]] = [p.phases[b], p.phases[a]]; saveT(); renderEditor(); };
+  p.phases.forEach((ph, i) => {
+    const row = document.createElement("div"); row.className = "trow";
+    const t = document.createElement("input"); t.type = "text"; t.className = "ttext"; t.value = ph.t; t.placeholder = "Cosa fare"; t.setAttribute("aria-label", "Fase " + (i + 1));
+    t.addEventListener("input", () => { ph.t = t.value; saveT(); });
+    const m = document.createElement("input"); m.type = "number"; m.inputMode = "decimal"; m.min = "0"; m.step = "0.5"; m.value = ph.m; m.setAttribute("aria-label", "Minuti fase " + (i + 1));
+    m.addEventListener("input", () => { ph.m = num(m.value); saveT(); total(); });
+    const mw = document.createElement("div"); mw.className = "tmin"; const mu = document.createElement("span"); mu.textContent = "min"; mw.append(m, mu);
+    row.append(t, mw,
+      iconBtn("↑", "Sposta su", () => { if (i > 0) swap(i - 1, i); }),
+      iconBtn("↓", "Sposta giù", () => { if (i < p.phases.length - 1) swap(i, i + 1); }),
+      iconBtn("×", "Elimina fase", () => { if (p.phases.length > 1) { p.phases.splice(i, 1); saveT(); renderEditor(); } }));
+    list.appendChild(row);
+  });
+  total();
+  $("tDel").disabled = T.progs.length < 2;
+}
+// pulsanti che chiedono un secondo tocco al posto della finestra di conferma
+function arm(b, fn, ask){
+  let timer = null; const orig = b.textContent;
+  b.addEventListener("click", () => {
+    if (b.dataset.armed) { clearTimeout(timer); delete b.dataset.armed; b.textContent = orig; fn(); }
+    else { b.dataset.armed = "1"; b.textContent = ask || "Tocca ancora per confermare"; timer = setTimeout(() => { delete b.dataset.armed; b.textContent = orig; }, 3000); }
+  });
+}
+$("tName").addEventListener("input", () => { T.progs[T.cur].name = $("tName").value; saveT();
+  const b = $("tProgs").children[T.cur]; if (b) b.textContent = $("tName").value || "Senza nome"; });
+$("tEnd").addEventListener("input", () => { T.progs[T.cur].end = $("tEnd").value; saveT(); });
+$("tAdd").addEventListener("click", () => { T.progs[T.cur].phases.push(P("Nuova fase", 3)); saveT(); renderEditor();
+  const rows = $("tPhases").querySelectorAll(".ttext"); const last = rows[rows.length - 1]; last.focus(); last.select(); });
+$("tNew").addEventListener("click", () => { T.progs.push({ name: "Nuovo programma", end: "Finito.", phases: [P("Prima fase", 5)] }); T.cur = T.progs.length - 1; saveT(); renderEditor(); });
+$("tDup").addEventListener("click", () => { const c = JSON.parse(JSON.stringify(T.progs[T.cur])); c.name += " (copia)"; T.progs.splice(T.cur + 1, 0, c); T.cur++; saveT(); renderEditor(); });
+arm($("tDel"), () => { if (T.progs.length < 2) return; T.progs.splice(T.cur, 1); T.cur = Math.max(0, T.cur - 1); saveT(); renderEditor(); });
+arm($("tReset"), () => { T.progs = defaults(); T.cur = 0; saveT(); renderEditor(); });
+$("tStart").addEventListener("click", start);
+$("rNextBtn").addEventListener("click", next);
+$("rPrev").addEventListener("click", prev);
+$("rPause").addEventListener("click", togglePause);
+$("rPlus").addEventListener("click", plus);
+arm($("rStop"), close, "Sicuro?");
+
+// ---------- impostazioni avvisi ----------
+[["tVoice","voice"],["tBeep","beep"],["tVib","vib"],["tNotif","notif"],["tAwake","awake"]].forEach(([id, k]) => {
+  $(id).checked = !!T[k];
+  $(id).addEventListener("change", () => {
+    T[k] = $(id).checked; saveT();
+    if (k === "notif" && T.notif && "Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+    if (k === "awake") { if (T.awake && T.run && !T.run.done) wake(); else unwake(); }
+  });
+});
+$("tPre").value = String(T.pre); $("tPre").addEventListener("change", () => { T.pre = num($("tPre").value); saveT(); });
+$("tRate").value = String(T.rate); $("tRate").addEventListener("change", () => { T.rate = num($("tRate").value); saveT(); });
+$("tTest").addEventListener("click", () => { beep(1); setTimeout(() => say("Prova: aggiungi 50 grammi di zucchero"), T.beep ? 400 : 0); });
+
+// ---------- schede ----------
+const TABK = "calcolatore-lievito-v1-scheda";
+function showTab(t){
+  $("calcView").classList.toggle("hidden", t === "timer");
+  $("timerView").classList.toggle("hidden", t !== "timer");
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tab === t)));
+  try { localStorage.setItem(TABK, t); } catch(e){}
+}
+$("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showTab(b.dataset.tab); });
+let first = "calc"; try { first = localStorage.getItem(TABK) || "calc"; } catch(e){}
+if (location.hash === "#timer" || (T.run && !T.run.done)) first = "timer";
+showTab(first);
+
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); if (T.run && !T.run.done) wake(); } });
+// dopo un ricaricamento il browser vuole un tocco prima di riprendere l'audio
+document.addEventListener("pointerdown", () => { if (T.run && !T.run.done && !T.run.paused) keepOn(); }, { once: true });
+show(); media();
+window.__timer = { get state(){ return T; }, tick, defaults };   // per verifiche
+})();
 </script>
 </body>
 </html>
